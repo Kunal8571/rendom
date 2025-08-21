@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "608658304021",
+    "project_id": "rendom-35131",
+    "storage_bucket": "rendom-35131.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:608658304021:android:7fa2cc84515aeb8537321c",
+        "android_client_info": {
+          "package_name": "com.example.flutter_application_1"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCjyON9lb8lzqcyHHwQw8_6uIbuSsHHuyg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
