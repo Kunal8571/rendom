@@ -1,90 +1,224 @@
 import 'package:flutter/material.dart';
-import '../../../router.dart';
-import 'package:rendom/features/chat/presentation/chat_tile.dart'; // ✅ correct
+import 'package:cached_network_image/cached_network_image.dart';
 
-
-class ChatScreen extends StatelessWidget {
+class ChatScreen extends StatefulWidget {
   const ChatScreen({super.key});
 
-  List<Map<String, dynamic>> _mockChats(String meEmail) => [
-        {
-          'name': 'Ava Stone',
-          'last': 'Let’s ship v1 tonight!',
-          'time': '09:41',
-          'unread': 3
-        },
-        {'name': 'Dev Squad', 'last': 'Review PR #342', 'time': '08:10', 'unread': 0},
-        {'name': 'Mark Z', 'last': 'Lunch?', 'time': 'Yesterday', 'unread': 1},
-        {'name': 'Mom', 'last': 'Love you ❤️', 'time': 'Mon', 'unread': 0},
-      ];
+  @override
+  State<ChatScreen> createState() => _ChatScreenState();
+}
+
+class _ChatScreenState extends State<ChatScreen> {
+  final TextEditingController _messageController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
 
   @override
   Widget build(BuildContext context) {
-    final args = ModalRoute.of(context)?.settings.arguments as Map<String, dynamic>? ?? {};
-    final meEmail = args['me'] as String? ?? 'me@rendom.app';
-    final data = _mockChats(meEmail);
-
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Chats'),
+        title: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                gradient: AppColors.primaryGradient,
+              ),
+              child: const Icon(Icons.person, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            const Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'John Doe',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                Text(
+                  'Online',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: AppColors.online,
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
         actions: [
-          IconButton(onPressed: () {}, icon: const Icon(Icons.search)),
-          IconButton(onPressed: () => Navigator.pushNamed(context, AppRoutes.stories),
-              icon: const Icon(Icons.camera_alt_outlined)),
+          IconButton(
+            icon: const Icon(Icons.call_rounded),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: const Icon(Icons.videocam_rounded),
+            onPressed: () {},
+          ),
+          IconButton(
+            icon: const Icon(Icons.more_vert_rounded),
+            onPressed: () {},
+          ),
         ],
       ),
-      body: ListView.separated(
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        itemCount: data.length,
-        separatorBuilder: (_, __) => const Divider(height: 1),
-        itemBuilder: (context, i) {
-          final c = data[i];
-          return ChatTile(
-            name: c['name'],
-            lastMessage: c['last'],
-            time: c['time'],
-            unreadCount: c['unread'],
-            onTap: () {
-              // 🔜 Navigate to message thread screen (next step)
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Open chat with ${c['name']}')),
-              );
-            },
-          );
-        },
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () {}, // 🔜 New chat bottom sheet
-        child: const Icon(Icons.chat_bubble_outline),
-      ),
-      drawer: Drawer(
-        child: SafeArea(
-          child: Column(
-            children: [
-              ListTile(
-                title: Text(meEmail, maxLines: 1, overflow: TextOverflow.ellipsis),
-                subtitle: const Text('Online', style: TextStyle(color: Colors.greenAccent)),
-                leading: const CircleAvatar(child: Icon(Icons.person)),
-              ),
-              const Divider(),
-              ListTile(
-                leading: const Icon(Icons.person_outline),
-                title: const Text('Profile'),
-                onTap: () => Navigator.pushNamed(context, AppRoutes.profile),
-              ),
-              ListTile(
-                leading: const Icon(Icons.call_outlined),
-                title: const Text('Calls'),
-                onTap: () => Navigator.pushNamed(context, AppRoutes.calls),
-              ),
-              ListTile(
-                leading: const Icon(Icons.logout),
-                title: const Text('Logout'),
-                onTap: () => Navigator.pushReplacementNamed(context, AppRoutes.auth),
-              ),
-            ],
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView.builder(
+              controller: _scrollController,
+              padding: const EdgeInsets.all(16),
+              reverse: true,
+              itemCount: 20,
+              itemBuilder: (context, index) {
+                final isMe = index % 2 == 0;
+                return ChatBubble(
+                  message: 'Message ${index + 1}',
+                  isMe: isMe,
+                  time: '12:${index % 60}',
+                );
+              },
+            ),
           ),
-        ),
+          _buildMessageInput(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMessageInput() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.1),
+            blurRadius: 10,
+            spreadRadius: 2,
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.add_rounded, color: AppColors.primary),
+            onPressed: () {},
+          ),
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                color: AppColors.background,
+                borderRadius: BorderRadius.circular(25),
+              ),
+              child: TextField(
+                controller: _messageController,
+                decoration: const InputDecoration(
+                  hintText: 'Type a message...',
+                  border: InputBorder.none,
+                ),
+              ),
+            ),
+          ),
+          IconButton(
+            icon: const Icon(Icons.send_rounded, color: AppColors.primary),
+            onPressed: () {},
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ChatBubble extends StatelessWidget {
+  final String message;
+  final bool isMe;
+  final String time;
+
+  const ChatBubble({
+    super.key,
+    required this.message,
+    required this.isMe,
+    required this.time,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        mainAxisAlignment: isMe ? MainAxisAlignment.end : MainAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          if (!isMe)
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                gradient: AppColors.primaryGradient,
+              ),
+              child: const Icon(Icons.person, color: Colors.white, size: 16),
+            ),
+          if (!isMe) const SizedBox(width: 8),
+          Flexible(
+            child: Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                gradient: isMe ? AppColors.messageGradient : null,
+                color: isMe ? null : AppColors.surface,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(isMe ? 16 : 4),
+                  topRight: Radius.circular(isMe ? 4 : 16),
+                  bottomLeft: const Radius.circular(16),
+                  bottomRight: const Radius.circular(16),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withOpacity(0.1),
+                    blurRadius: 5,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    message,
+                    style: TextStyle(
+                      color: isMe ? Colors.white : AppColors.textPrimary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    time,
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: isMe ? Colors.white70 : AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (isMe) const SizedBox(width: 8),
+          if (isMe)
+            Container(
+              width: 32,
+              height: 32,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(16),
+                image: const DecorationImage(
+                  image: CachedNetworkImageProvider('https://example.com/avatar.jpg'),
+                  fit: BoxFit.cover,
+                ),
+              ),
+            ),
+        ],
       ),
     );
   }

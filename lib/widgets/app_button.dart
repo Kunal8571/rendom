@@ -1,28 +1,59 @@
 import 'package:flutter/material.dart';
+import '../core/constants/app_colors.dart';
 
 class AppButton extends StatelessWidget {
-  final String label;
   final VoidCallback? onPressed;
-  final bool loading;
-  final IconData? icon;
+  final String text;
+  final Color? backgroundColor;
+  final Color? textColor;
+  final double? width;
+  final double? height;
+  final bool isLoading;
 
   const AppButton({
     super.key,
-    required this.label,
-    this.onPressed,
-    this.loading = false,
-    this.icon,
+    required this.onPressed,
+    required this.text,
+    this.backgroundColor,
+    this.textColor,
+    this.width,
+    this.height = 50,
+    this.isLoading = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    return ElevatedButton.icon(
-      onPressed: loading ? null : onPressed,
-      icon: icon != null ? Icon(icon) : const SizedBox.shrink(),
-      label: loading
-          ? const SizedBox(
-              height: 18, width: 18, child: CircularProgressIndicator(strokeWidth: 2))
-          : Text(label, style: const TextStyle(fontWeight: FontWeight.w700)),
+    return SizedBox(
+      width: width,
+      height: height,
+      child: ElevatedButton(
+        onPressed: isLoading ? null : onPressed,
+        style: ElevatedButton.styleFrom(
+          backgroundColor: backgroundColor ?? AppColors.primary,
+          foregroundColor: textColor ?? Colors.white,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          elevation: 0,
+          shadowColor: Colors.transparent,
+        ),
+        child: isLoading
+            ? const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(
+                  strokeWidth: 2,
+                  valueColor: AlwaysStoppedAnimation(Colors.white),
+                ),
+              )
+            : Text(
+                text,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+      ),
     );
   }
 }

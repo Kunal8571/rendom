@@ -1,68 +1,96 @@
 import 'package:flutter/material.dart';
-import '../../../core/utils/validators.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../widgets/app_button.dart';
 import '../../../widgets/app_input.dart';
+import '../../data/repositories/auth_repository.dart';
 
 class LoginForm extends StatefulWidget {
-  final void Function({required String email}) onSuccess;
-  const LoginForm({super.key, required this.onSuccess});
+  const LoginForm({super.key});
 
   @override
   State<LoginForm> createState() => _LoginFormState();
 }
 
 class _LoginFormState extends State<LoginForm> {
-  final _key = GlobalKey<FormState>();
-  final _email = TextEditingController();
-  final _password = TextEditingController();
-  bool _loading = false;
+  final _formKey = GlobalKey<FormState>();
+  final _emailController = TextEditingController();
+  final _passwordController = TextEditingController();
+  bool _isLoading = false;
 
-  @override
-  void dispose() {
-    _email.dispose();
-    _password.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    if (!_key.currentState!.validate()) return;
-    setState(() => _loading = true);
-
-    // 🔜 Backend will go here. For now, simulate success.
-    await Future.delayed(const Duration(milliseconds: 500));
-    widget.onSuccess(email: _email.text.trim());
-
-    setState(() => _loading = false);
+  Future<void> _login() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() => _isLoading = true);
+      
+      try {
+        final authRepo = context.read<AuthRepository>();
+        await authRepo.signInWithEmail(
+          email: _emailController.text.trim(),
+          password: _passwordController.text.trim(),
+        );
+      } on FirebaseAuthException catch (e) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(e.message ?? 'Login failed')),
+        );
+      } finally {
+        setState(() => _isLoading = false);
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     return Form(
-      key: _key,
+      key: _formKey,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           AppInput(
-            controller: _email,
+            controller: _emailController,
             label: 'Email',
+            hintText: 'Enter your email',
+            prefixIcon: Icons.email_rounded,
             keyboardType: TextInputType.emailAddress,
-            validator: Validators.email,
-            prefix: const Icon(Icons.email_outlined),
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter your email';
+              }
+              if (!value.contains('@')) {
+                return 'Please enter a valid email';
+              }
+              return null;
+            },
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
           AppInput(
-            controller: _password,
+            controller: _passwordController,
             label: 'Password',
-            obscure: true,
-            validator: Validators.password,
-            prefix: const Icon(Icons.lock_outline),
+            hintText: 'Enter your password',
+            prefixIcon: Icons.lock_rounded,
+            obscureText: true,
+            validator: (value) {
+              if (value == null || value.isEmpty) {
+                return 'Please enter your password';
+              }
+              if (value.length < 6) {
+                return 'Password must be at least 6 characters';
+              }
+              return null;
+            },
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: 24),
           AppButton(
-            label: 'Continue',
-            icon: Icons.login,
-            loading: _loading,
-            onPressed: _submit,
+            onPressed: _isLoading ? null : _login,
+            text: _isLoading ? 'Logging in...' : 'Login',
+            width: double.infinity,
+          ),
+          const SizedBox(height: 16),
+          TextButton(
+            onPressed: () {
+              // Forgot password functionality
+            },
+            child: const Text(
+              'Forgot Password?',
+              style: TextStyle(color: AppColors.primary),
+            ),
           ),
         ],
       ),

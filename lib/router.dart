@@ -1,57 +1,79 @@
 import 'package:flutter/material.dart';
-
-// Screens
 import 'features/auth/presentation/auth_screen.dart';
+import 'features/chat/presentation/chat_tile.dart';
 import 'features/chat/presentation/chat_screen.dart';
 import 'features/calls/presentation/call_screen.dart';
-import 'features/profile/presentation/profile_screen.dart';
 import 'features/stories/presentation/stories_screen.dart';
-
-class AppRoutes {
-  static const auth = '/auth';
-  static const chat = '/chat';
-  static const calls = '/calls';
-  static const profile = '/profile';
-  static const stories = '/stories';
-}
+import 'features/profile/presentation/profile_screen.dart';
 
 class AppRouter {
-  static Route<dynamic> onGenerateRoute(RouteSettings settings) {
+  static Route<dynamic> generateRoute(RouteSettings settings) {
     switch (settings.name) {
-      case AppRoutes.auth:
-        return _fade(const AuthScreen());
-      case AppRoutes.chat:
-        return _slide(const ChatScreen());
-      case AppRoutes.calls:
-        return _slide(const CallScreen());
-      case AppRoutes.profile:
-        return _slide(const ProfileScreen());
-      case AppRoutes.stories:
-        return _slide(const StoriesScreen());
+      case '/':
+        return MaterialPageRoute(builder: (_) => const AuthScreen());
+      case '/home':
+        return MaterialPageRoute(builder: (_) => const ChatListScreen());
+      case '/chat':
+        final args = settings.arguments as Map<String, dynamic>;
+        return MaterialPageRoute(
+          builder: (_) => ChatScreen(
+            chatId: args['chatId'],
+            recipient: args['recipient'],
+          ),
+        );
+      case '/calls':
+        return MaterialPageRoute(builder: (_) => const CallScreen());
+      case '/stories':
+        return MaterialPageRoute(builder: (_) => const StoriesScreen());
+      case '/profile':
+        return MaterialPageRoute(builder: (_) => const ProfileScreen());
       default:
-        return _fade(const AuthScreen());
+        return MaterialPageRoute(
+          builder: (_) => Scaffold(
+            body: Center(
+              child: Text('No route defined for ${settings.name}'),
+            ),
+          ),
+        );
     }
   }
 
-  static PageRouteBuilder _fade(Widget child) {
-    return PageRouteBuilder(
-      pageBuilder: (_, __, ___) => child,
-      transitionsBuilder: (_, animation, __, child) =>
-          FadeTransition(opacity: animation, child: child),
-      transitionDuration: const Duration(milliseconds: 250),
+  static void navigateTo(BuildContext context, String routeName,
+      {Map<String, dynamic>? arguments}) {
+    Navigator.pushNamed(context, routeName, arguments: arguments);
+  }
+
+  static void navigateReplacement(BuildContext context, String routeName,
+      {Map<String, dynamic>? arguments}) {
+    Navigator.pushReplacementNamed(context, routeName, arguments: arguments);
+  }
+
+  static void navigateAndRemoveUntil(BuildContext context, String routeName,
+      {Map<String, dynamic>? arguments}) {
+    Navigator.pushNamedAndRemoveUntil(
+      context,
+      routeName,
+      (route) => false,
+      arguments: arguments,
     );
   }
 
-  static PageRouteBuilder _slide(Widget child) {
-    return PageRouteBuilder(
-      pageBuilder: (_, __, ___) => child,
-      transitionsBuilder: (_, animation, __, child) {
-        final offsetAnim =
-            Tween<Offset>(begin: const Offset(0.04, 0), end: Offset.zero)
-                .animate(animation);
-        return SlideTransition(position: offsetAnim, child: child);
-      },
-      transitionDuration: const Duration(milliseconds: 260),
+  static void pop(BuildContext context) {
+    Navigator.pop(context);
+  }
+
+  static Future<dynamic> showDialog({
+    required BuildContext context,
+    required Widget dialog,
+    bool barrierDismissible = true,
+  }) {
+    return showGeneralDialog(
+      context: context,
+      barrierDismissible: barrierDismissible,
+      barrierLabel: MaterialLocalizations.of(context).modalBarrierDismissLabel,
+      barrierColor: Colors.black.withOpacity(0.5),
+      transitionDuration: const Duration(milliseconds: 300),
+      pageBuilder: (context, animation, secondaryAnimation) => dialog,
     );
   }
 }
